@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1115">
 <title>Portãozinho</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Portãozinho">
 <style>
   :root {
     --bg: #0f1115; --card: #181b22; --card2: #1f232c; --line: #2a2f3a;
@@ -16,7 +23,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--txt);
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 40px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
   header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   header h1 { font-size: 20px; font-weight: 600; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 420px) { header h1 { font-size: 18px; } .pill { font-size: 12px; padding: 4px 8px; } }
@@ -94,6 +101,7 @@
   <header>
     <h1>🚪 Portãozinho</h1>
     <span id="online" class="pill">—</span>
+    <button class="icon" id="btnInstall" title="Instalar app" aria-label="Instalar app" hidden>⤓</button>
     <button class="icon" id="btnRefresh" title="Atualizar" aria-label="Atualizar">⟳</button>
     <button class="icon" id="btnCfg" title="Configurar" aria-label="Configurar">⚙</button>
   </header>
@@ -139,7 +147,7 @@
 <dialog id="dlg">
   <form method="dialog" id="frm">
     <h3>Configurar</h3>
-    <p>Ficam salvos só neste navegador, nunca no GitHub.</p>
+    <p>A página já vem configurada. Só mude se trocar a planilha ou a chave; a alteração vale só neste aparelho.</p>
     <label for="inUrl">URL do Apps Script (termina em /exec)</label>
     <input id="inUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
     <label for="inKey">Chave</label>
@@ -155,10 +163,16 @@
 
 <script>
 const LS = 'portaozinho.cfg';
+// Configuração padrão (chave SOMENTE de leitura: não permite gravar eventos).
+const PADRAO = {
+  url: 'https://script.google.com/macros/s/AKfycbx9S12J1SXdFL2oJaaeegUzO1ZLULqBRoDbQjapfy0GD0Ds9X7JT5jgYLzNIjbLE3rK/exec',
+  key: 'HCAkJXq0iUYkN9w3qYkibIJb'
+};
 const $ = id => document.getElementById(id);
 let cfg = null, dados = null, demo = false;
 
 try { cfg = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { cfg = null; }
+if (!cfg) cfg = PADRAO;
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const ICO = { abriu: '🚪', fechou: '✅', alerta: '⚠️', boot: '🔄' };
@@ -274,6 +288,7 @@ async function carregar() {
     const j = await r.json();
     if (!j.ok) throw new Error(j.erro === 'chave' ? 'Chave incorreta' : (j.erro || 'Erro'));
     dados = j; banner(''); render();
+    try { localStorage.setItem(LS + '.dados', JSON.stringify(j)); } catch (e) {}
   } catch (e) {
     banner('Não foi possível atualizar: ' + e.message + '. Mostrando os últimos dados.', true);
   }
@@ -322,8 +337,23 @@ function dadosDemo() {
   };
 }
 
+try { const ult = JSON.parse(localStorage.getItem(LS + '.dados') || 'null'); if (ult) { dados = ult; render(); } } catch (e) {}
 carregar();
 setInterval(carregar, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
+
+// ---- App instalável (PWA)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); promptInstalar = e; $('btnInstall').hidden = false;
+});
+$('btnInstall').onclick = async () => {
+  if (!promptInstalar) return;
+  promptInstalar.prompt(); await promptInstalar.userChoice;
+  promptInstalar = null; $('btnInstall').hidden = true;
+};
+window.addEventListener('appinstalled', () => { $('btnInstall').hidden = true; });
 setInterval(() => { if (dados && dados.status && dados.status.estado === 'aberto') render(); }, 1000);
 </script>
 </body>
