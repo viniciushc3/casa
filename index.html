@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Portãozinho</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --card2: #1f232c; --line: #2a2f3a;
+    --txt: #e8eaf0; --sub: #9aa1b2; --mute: #6b7285;
+    --ok: #3ecf8e; --ok-bg: #12291f; --warn: #f5a524; --warn-bg: #2c2210;
+    --bad: #f0545c; --bad-bg: #2c1316; --acc: #5b9dff;
+    --r: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 40px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  header h1 { font-size: 20px; font-weight: 600; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 420px) { header h1 { font-size: 18px; } .pill { font-size: 12px; padding: 4px 8px; } }
+  .pill { font-size: 13px; padding: 4px 10px; border-radius: 999px; display: inline-flex;
+    align-items: center; gap: 6px; background: var(--card2); color: var(--sub); }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+  .pill.on { color: var(--ok); background: var(--ok-bg); } .pill.on::before { background: var(--ok); }
+  .pill.off { color: var(--bad); background: var(--bad-bg); } .pill.off::before { background: var(--bad); }
+  button.icon { background: var(--card2); border: 1px solid var(--line); color: var(--txt);
+    border-radius: 10px; width: 38px; height: 38px; cursor: pointer; font-size: 17px; }
+  button.icon:hover { border-color: var(--mute); }
+
+  .hero { border-radius: var(--r); padding: 22px; margin-bottom: 14px; display: flex;
+    align-items: center; gap: 18px; background: var(--card); border: 1px solid var(--line); }
+  .hero .ico { font-size: 42px; width: 72px; height: 72px; border-radius: 18px; display: grid;
+    place-items: center; background: var(--card2); flex: none; }
+  .hero .st { font-size: 28px; font-weight: 700; letter-spacing: .5px; }
+  .hero .since { color: var(--sub); }
+  .hero.fechado { border-color: #1f4d39; } .hero.fechado .ico { background: var(--ok-bg); }
+  .hero.fechado .st { color: var(--ok); }
+  .hero.aberto { border-color: #5a4314; } .hero.aberto .ico { background: var(--warn-bg); }
+  .hero.aberto .st { color: var(--warn); }
+  .hero.alerta { border-color: #5c2227; } .hero.alerta .ico { background: var(--bad-bg); }
+  .hero.alerta .st { color: var(--bad); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+  .kpi .l { color: var(--sub); font-size: 12.5px; }
+  .kpi .v { font-size: 22px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .s { color: var(--mute); font-size: 12px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 14px; font-weight: 600; margin: 0 0 12px; color: var(--sub); }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; margin-top: 26px; }
+  .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    height: 100%; position: relative; }
+  .bar i { display: block; width: 100%; background: var(--acc); border-radius: 4px 4px 0 0;
+    min-height: 2px; opacity: .85; }
+  .bar.zero i { background: var(--line); }
+  .bar.now i { background: var(--warn); opacity: 1; }
+  .bar b { position: absolute; top: -18px; font-size: 11px; font-weight: 500; color: var(--sub); }
+  .axis { display: flex; gap: 3px; margin-top: 6px; }
+  .axis span { flex: 1; text-align: center; font-size: 10.5px; color: var(--mute); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 9px 6px; border-top: 1px solid var(--line); }
+  tr:first-child td { border-top: 0; }
+  td.t { color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; width: 1%; }
+  td.d { color: var(--mute); text-align: right; white-space: nowrap; }
+
+  .note { color: var(--mute); font-size: 12.5px; text-align: center; margin-top: 18px; }
+  .banner { background: var(--warn-bg); color: var(--warn); border: 1px solid #5a4314;
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; display: none; }
+  .err { background: var(--bad-bg); color: var(--bad); border-color: #5c2227; }
+
+  dialog { background: var(--card); color: var(--txt); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 20px; width: min(460px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 6px; font-size: 17px; }
+  dialog p { color: var(--sub); font-size: 13.5px; margin: 0 0 14px; }
+  label { display: block; font-size: 13px; color: var(--sub); margin: 10px 0 4px; }
+  input { width: 100%; background: var(--bg); color: var(--txt); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 10px; font: inherit; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .btn { border-radius: 8px; padding: 8px 14px; border: 1px solid var(--line); background: var(--card2);
+    color: var(--txt); font: inherit; cursor: pointer; }
+  .btn.p { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .err-msg { color: var(--bad); font-size: 13px; margin-top: 6px; min-height: 1em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🚪 Portãozinho</h1>
+    <span id="online" class="pill">—</span>
+    <button class="icon" id="btnRefresh" title="Atualizar" aria-label="Atualizar">⟳</button>
+    <button class="icon" id="btnCfg" title="Configurar" aria-label="Configurar">⚙</button>
+  </header>
+
+  <div id="banner" class="banner"></div>
+
+  <section id="hero" class="hero">
+    <div class="ico" id="heroIco">…</div>
+    <div>
+      <div class="st" id="heroSt">Carregando</div>
+      <div class="since" id="heroSince">&nbsp;</div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="kpi"><div class="l">Aberturas hoje</div><div class="v" id="kHoje">–</div></div>
+    <div class="kpi"><div class="l">Maior tempo aberto hoje</div><div class="v" id="kMaior">–</div></div>
+    <div class="kpi"><div class="l">Tempo médio (7 dias)</div><div class="v" id="kMedia">–</div></div>
+    <div class="kpi"><div class="l">Sinal Wi-Fi</div><div class="v" id="kRssi">–</div><div class="s" id="kRssiS">&nbsp;</div></div>
+    <div class="kpi"><div class="l">Sensor ligado há</div><div class="v" id="kUp">–</div><div class="s" id="kBoot">&nbsp;</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Aberturas por hora — hoje</h2>
+    <div class="bars" id="barsHora"></div>
+    <div class="axis" id="axisHora"></div>
+  </section>
+
+  <section class="card">
+    <h2>Últimos 7 dias</h2>
+    <div class="bars" id="barsDia"></div>
+    <div class="axis" id="axisDia"></div>
+  </section>
+
+  <section class="card">
+    <h2>Últimos eventos</h2>
+    <table><tbody id="tbEventos"></tbody></table>
+  </section>
+
+  <div class="note" id="rodape">&nbsp;</div>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="frm">
+    <h3>Configurar</h3>
+    <p>Ficam salvos só neste navegador, nunca no GitHub.</p>
+    <label for="inUrl">URL do Apps Script (termina em /exec)</label>
+    <input id="inUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    <label for="inKey">Chave</label>
+    <input id="inKey" type="password" autocomplete="off">
+    <div class="err-msg" id="frmErr"></div>
+    <div class="row">
+      <button class="btn" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn" id="btnDemo" type="button">Ver demonstração</button>
+      <button class="btn p" id="btnSave" type="button">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const LS = 'portaozinho.cfg';
+const $ = id => document.getElementById(id);
+let cfg = null, dados = null, demo = false;
+
+try { cfg = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { cfg = null; }
+
+const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const ICO = { abriu: '🚪', fechou: '✅', alerta: '⚠️', boot: '🔄' };
+const NOME = { abriu: 'Aberto', fechou: 'Fechado', alerta: 'Alerta: muito tempo aberto', boot: 'Sensor ligou' };
+
+function hhmm(d) { return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+function dur(s) {
+  s = Math.max(0, Math.round(s || 0));
+  if (s < 60) return s + ' s';
+  const m = Math.floor(s / 60), r = s % 60;
+  if (m < 60) return m + ' min' + (r ? ' ' + String(r).padStart(2, '0') + ' s' : '');
+  const h = Math.floor(m / 60);
+  if (h < 48) return h + ' h ' + (m % 60) + ' min';
+  return Math.floor(h / 24) + ' dias';
+}
+function quando(iso) {
+  const d = new Date(iso), hoje = new Date();
+  const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
+  if (d.toDateString() === hoje.toDateString()) return hhmm(d);
+  if (d.toDateString() === ontem.toDateString()) return 'ontem ' + hhmm(d);
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + hhmm(d);
+}
+function sinal(r) {
+  if (!r) return ['–', ''];
+  const q = r >= -60 ? 'ótimo' : r >= -67 ? 'bom' : r >= -75 ? 'fraco' : 'muito fraco';
+  return [r + ' dBm', q];
+}
+
+function banner(msg, erro) {
+  const b = $('banner');
+  b.style.display = msg ? 'block' : 'none';
+  b.className = 'banner' + (erro ? ' err' : '');
+  b.textContent = msg || '';
+}
+
+function bars(el, axis, vals, labels, destaque) {
+  const max = Math.max(1, ...vals);
+  el.innerHTML = vals.map((v, i) =>
+    `<div class="bar ${v ? '' : 'zero'} ${i === destaque ? 'now' : ''}" title="${labels[i]}: ${v}">` +
+    `${v ? `<b>${v}</b>` : ''}<i style="height:${Math.max(2, v / max * 100)}%"></i></div>`).join('');
+  axis.innerHTML = labels.map((l, i) => `<span>${l}</span>`).join('');
+}
+
+function render() {
+  if (!dados) return;
+  const st = dados.status || {}, rs = dados.resumo || {};
+  const agora = Date.now();
+
+  const on = $('online');
+  if (st.online) { on.className = 'pill on'; on.textContent = 'Online'; }
+  else {
+    on.className = 'pill off';
+    on.textContent = st.minSemContato != null ? `Offline há ${dur(st.minSemContato * 60)}` : 'Sem dados';
+  }
+
+  const hero = $('hero');
+  const desde = st.desde ? new Date(st.desde) : null;
+  const seg = desde ? (agora - desde) / 1000 : 0;
+  if (st.estado === 'aberto') {
+    const alerta = seg >= 300;
+    hero.className = 'hero ' + (alerta ? 'alerta' : 'aberto');
+    $('heroIco').textContent = alerta ? '⚠️' : '🚪';
+    $('heroSt').textContent = 'ABERTO';
+    $('heroSince').textContent = desde ? `desde ${hhmm(desde)} · há ${dur(seg)}` : '';
+  } else if (st.estado === 'fechado') {
+    hero.className = 'hero fechado';
+    $('heroIco').textContent = '🔒';
+    $('heroSt').textContent = 'FECHADO';
+    $('heroSince').textContent = desde ? `desde ${quando(st.desde)} · há ${dur(seg)}` : '';
+  } else {
+    hero.className = 'hero';
+    $('heroIco').textContent = '❔';
+    $('heroSt').textContent = 'Sem informação';
+    $('heroSince').textContent = 'Aguardando o primeiro contato do sensor';
+  }
+  if (!st.online && st.estado) $('heroSince').textContent += ' · último estado conhecido';
+
+  $('kHoje').textContent = rs.aberturasHoje ?? '–';
+  $('kMaior').textContent = rs.maiorDuracaoHoje ? dur(rs.maiorDuracaoHoje) : '–';
+  $('kMedia').textContent = rs.mediaDuracao7d ? dur(rs.mediaDuracao7d) : '–';
+  const [rv, rq] = sinal(st.rssi);
+  $('kRssi').textContent = rv; $('kRssiS').textContent = rq;
+  const upExtra = st.ultimoContato ? (agora - new Date(st.ultimoContato)) / 1000 : 0;
+  $('kUp').textContent = st.uptime ? dur(st.uptime + (st.online ? upExtra : 0)) : '–';
+  $('kBoot').textContent = st.ultimoBoot ? 'reiniciou ' + quando(st.ultimoBoot) : '';
+
+  const horas = rs.horasHoje || new Array(24).fill(0);
+  bars($('barsHora'), $('axisHora'), horas,
+    horas.map((_, i) => i % 3 === 0 ? String(i).padStart(2, '0') : ''), new Date().getHours());
+  $('barsHora').querySelectorAll('.bar').forEach((b, i) => b.title = `${String(i).padStart(2,'0')}h: ${horas[i]}`);
+
+  const dias = rs.dias || [];
+  bars($('barsDia'), $('axisDia'), dias.map(d => d.aberturas),
+    dias.map(d => { const x = new Date(d.dia + 'T12:00:00'); return DIAS[x.getDay()] + ' ' + x.getDate(); }),
+    dias.length - 1);
+
+  const ev = dados.eventos || [];
+  $('tbEventos').innerHTML = ev.length ? ev.map(e => `<tr>
+      <td class="t">${quando(e.quando)}</td>
+      <td>${ICO[e.evento] || '•'} ${NOME[e.evento] || e.evento}</td>
+      <td class="d">${e.evento === 'fechou' && e.duracao ? 'aberto ' + dur(e.duracao) : (e.evento === 'alerta' && e.duracao ? dur(e.duracao) : '')}</td>
+    </tr>`).join('') : '<tr><td class="d" style="text-align:center">Nenhum evento ainda</td></tr>';
+
+  $('rodape').textContent = (demo ? 'Modo demonstração · ' : '') +
+    'Atualizado às ' + hhmm(new Date(dados.geradoEm || Date.now())) + ' · atualiza sozinho a cada 30 s';
+}
+
+async function carregar() {
+  if (demo) { dados = dadosDemo(); banner(''); render(); return; }
+  if (!cfg) { abrirCfg(); return; }
+  try {
+    const r = await fetch(cfg.url + '?k=' + encodeURIComponent(cfg.key) + '&t=' + Date.now());
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro === 'chave' ? 'Chave incorreta' : (j.erro || 'Erro'));
+    dados = j; banner(''); render();
+  } catch (e) {
+    banner('Não foi possível atualizar: ' + e.message + '. Mostrando os últimos dados.', true);
+  }
+}
+
+function abrirCfg() {
+  $('inUrl').value = cfg?.url || ''; $('inKey').value = cfg?.key || ''; $('frmErr').textContent = '';
+  $('dlg').showModal();
+}
+$('btnCfg').onclick = abrirCfg;
+$('btnRefresh').onclick = carregar;
+$('btnSave').onclick = () => {
+  const url = $('inUrl').value.trim(), key = $('inKey').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+    $('frmErr').textContent = 'Informe a URL do App da Web, terminando em /exec.'; return;
+  }
+  if (!key) { $('frmErr').textContent = 'Informe a chave.'; return; }
+  cfg = { url, key }; demo = false;
+  try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {}
+  $('dlg').close(); carregar();
+};
+$('btnDemo').onclick = () => { demo = true; $('dlg').close(); carregar(); };
+['inUrl', 'inKey'].forEach(id => $(id).addEventListener('input', () => $('frmErr').textContent = ''));
+
+function dadosDemo() {
+  const now = new Date();
+  const iso = m => new Date(now - m * 60000).toISOString();
+  const horas = new Array(24).fill(0);
+  [7, 7, 8, 12, 12, 13, 18, 18, 19].forEach(h => { if (h <= now.getHours()) horas[h]++; });
+  const dias = [...Array(7)].map((_, i) => {
+    const d = new Date(now - (6 - i) * 864e5);
+    return { dia: d.toISOString().slice(0, 10), aberturas: [6, 9, 4, 11, 7, 8, horas.reduce((a, b) => a + b, 0)][i] };
+  });
+  return {
+    ok: true, geradoEm: now.toISOString(),
+    status: { estado: 'aberto', desde: iso(2), online: true, minSemContato: 1, rssi: -72,
+              uptime: 3 * 86400 + 4000, aberturasHoje: dias[6].aberturas, ultimoBoot: iso(3 * 1440 + 70),
+              ultimoContato: iso(1) },
+    resumo: { aberturasHoje: dias[6].aberturas, maiorDuracaoHoje: 412, mediaDuracao7d: 95, dias, horasHoje: horas },
+    eventos: [
+      { quando: iso(2), evento: 'abriu' }, { quando: iso(48), evento: 'fechou', duracao: 38 },
+      { quando: iso(49), evento: 'abriu' }, { quando: iso(190), evento: 'fechou', duracao: 412 },
+      { quando: iso(192), evento: 'alerta', duracao: 300 }, { quando: iso(197), evento: 'abriu' },
+      { quando: iso(3 * 1440 + 70), evento: 'boot' }
+    ]
+  };
+}
+
+carregar();
+setInterval(carregar, 30000);
+setInterval(() => { if (dados && dados.status && dados.status.estado === 'aberto') render(); }, 1000);
+</script>
+</body>
+</html>
